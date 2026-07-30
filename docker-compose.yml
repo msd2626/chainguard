@@ -1,0 +1,42 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: chainguard
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  ml-service:
+    build:
+      context: ./ml-service
+      args:
+        INSTALL_GNN: "false" # set to "true" to build the real GNN model into the image
+    environment:
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-CHANGE_ME_LOCAL_DEV_KEY}
+    ports:
+      - "5000:5000"
+
+  backend:
+    build: ./java-backend
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: root
+      ML_SERVICE_URL: http://ml-service:5000
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-CHANGE_ME_LOCAL_DEV_KEY}
+      JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_LOCAL_DEV_ONLY_MIN_32_CHARS_LONG}
+      ACCOUNT_ID_ENC_KEY: ${ACCOUNT_ID_ENC_KEY:-MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+      - ml-service
+
+volumes:
+  mysql_data:

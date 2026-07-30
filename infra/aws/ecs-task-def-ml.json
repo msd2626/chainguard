@@ -1,0 +1,34 @@
+{
+  "family": "chainguard-ml-service",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/chainguard-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/chainguard-ml-task-role",
+  "containerDefinitions": [
+    {
+      "name": "chainguard-ml-service",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/chainguard-ml-service:latest",
+      "portMappings": [{ "containerPort": 5000, "protocol": "tcp" }],
+      "essential": true,
+      "secrets": [
+        { "name": "INTERNAL_API_KEY", "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:chainguard/internal-api-key" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/chainguard-ml-service",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "ml-service"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:5000/health || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3
+      }
+    }
+  ]
+}
